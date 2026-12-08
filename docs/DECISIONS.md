@@ -6,6 +6,25 @@ Format: **Status** → Context → Decision → Why → Consequences
 
 ---
 
+## D-042 — Supabase free-plan keepalive
+
+**Status:** Accepted (2026-12-08) — founder: Supabase warned that free project `yodcqlkkmqssellzketa` will auto-pause; a scheduled ping in this repo is approved
+
+**Context:** Free projects pause when database activity over about 7 days is too low. `site/` is static on Vercel and never calls Supabase. The app and `portal/` do, but light use can still fall under the line. There was no CI. `/auth/v1/health` and `GET /rest/v1/` can return 200 without Postgres running a query, so a green ping of those URLs does not count. Anon has no business reading vault tables.
+
+**Decision:**
+- GitHub Actions workflow `.github/workflows/supabase-keepalive.yml`. Schedule: `17 2 * * *` and `17 14 * * *` UTC (twice a day), plus `workflow_dispatch`.
+- The job calls `public.touch_ops_keepalive()` and then reads `public.ops_keepalive`. That is one committed update of a singleton timestamp and one read of that timestamp. No vault table. No `service_role`.
+- Repository secret name: `SUPABASE_ANON_KEY` (anon or publishable key, same value as `EXPO_PUBLIC_SUPABASE_ANON_KEY`). The project URL is not a secret. Never store `service_role` or an `sb_secret_` key for this.
+- Migration `supabase/migrations/20261208120000_ops_keepalive.sql` must be applied on the live project. Merging the workflow does not apply it.
+- The schedule runs only from the default branch (`main`).
+
+**Why:** An external cron still produces database activity when nobody opens the app. A dedicated row cannot leak health data. Actions fits this public repo and does not change the app, the portal, or the marketing site.
+
+**Consequences:** After merge, add the secret, apply the migration, and run the workflow once by hand. A red run did not keep the project awake. Restoring an already paused project is a dashboard action; this job cannot do it. GitHub can delay a cron slot, and it disables schedules after 60 days with no repository activity. Pro is the only plan Supabase does not pause for inactivity. Do not retarget the ping at a health table or at a gateway health URL.
+
+---
+
 ## D-041 — GitHub repo public; source-available, not OSS
 
 **Status:** Accepted (2026-10-22) — founder: make `Roshan190/health-shield` public after secrets / PII / license hygiene
