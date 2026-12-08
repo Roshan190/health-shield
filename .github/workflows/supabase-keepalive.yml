@@ -1,0 +1,53 @@
+# D-042. Keeps the free-plan Supabase project from going quiet long enough
+# to be auto-paused. This file's schedule runs only from the default branch
+# (main). workflow_dispatch shows up in the Actions tab after that merge.
+#
+# The ping writes now() on public.ops_keepalive and reads the timestamp back.
+# That is a Postgres commit plus a Postgres read. It does not call
+# /auth/v1/health or GET /rest/v1/, which can return 200 without a query.
+#
+# Required before a run can succeed:
+#   1. Apply supabase/migrations/20261208120000_ops_keepalive.sql on
+#      project yodcqlkkmqssellzketa (SQL editor). The migration is not applied
+#      by merging this workflow.
+#   2. Repository secret SUPABASE_ANON_KEY — the anon or publishable key,
+#      the same value as EXPO_PUBLIC_SUPABASE_ANON_KEY. Never service_role,
+#      never an sb_secret_ key. Settings → Secrets and variables → Actions.
+#
+# A project that is already paused stays paused until someone restores it
+# in the Supabase dashboard. This job cannot do that.
+# GitHub can delay a cron slot, and it turns scheduled workflows off after
+# 60 days with no commits on the repository.
+
+name: Supabase keepalive
+
+on:
+  schedule:
+    # Twice a day, off the hour, UTC. GitHub may delay or skip a slot.
+    # Inactivity is judged over about 7 days; one successful day is not the goal.
+    - cron: '17 2 * * *'
+    - cron: '17 14 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-keepalive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Ping the database
+        env:
+          SUPABASE_URL: https://yodcqlkkmqssellzketa.supabase.co
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: bash scripts/supabase-keepalive.sh

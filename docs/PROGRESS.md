@@ -1,6 +1,6 @@
 # Progress
 
-**Last updated:** 2026-10-22 (D-041 — GitHub repo public)  
+**Last updated:** 2026-12-08 (D-042 — Supabase free-plan keepalive, not running until merge + secret + migration)  
 **Current phase:** Phase 6 thin — Doctor visit portal (D-035 / D-027) + public distribution (D-038)  
 **Active slice:** Public APK **1.1.1** / `versionCode` 3 live on the site (D-039 + D-040 in that binary)  
 **Status:** Founder said put it live. Domain `health-shield.in`. Site + portal **deployed on Vercel**. GitHub repo **public** (D-041; source-available, not OSS). Leaked-password still **off** (D-037). Email password reset **in code** (D-039); founder must allow-list redirect URLs and smoke. **D-040** sideload update prompt is in APK 1.1.1. Public download + `latest.json` point at **1.1.1** (1.1.0 kept in the release array). Play Store still parked (D-028).
@@ -19,6 +19,18 @@ Agents: read this file at the start of every session. Update it when phase/slice
 | Platform | Mobile-first (Android primary; iOS parked) |
 | Team | Solo |
 | GitHub | Public (D-041) — source-available, not OSS |
+| Supabase keepalive | In repo (D-042). Not running until it is on `main`, migration `20261208120000_ops_keepalive.sql` is applied, and Actions secret `SUPABASE_ANON_KEY` is set |
+
+### Founder still to do (D-042)
+
+The workflow does not run on a schedule until it is on `main`. A red run does not count as database activity.
+
+1. [ ] Apply `supabase/migrations/20261208120000_ops_keepalive.sql` in the SQL editor for `yodcqlkkmqssellzketa`
+2. [ ] Add Actions secret `SUPABASE_ANON_KEY` (anon or publishable key only — never `service_role`)
+3. [ ] Merge the keepalive PR, then Actions → Supabase keepalive → Run workflow
+4. [ ] Confirm the run is green and `ops_keepalive.touched_at` moved
+
+If the project is already paused, restore it in the dashboard first. This ping cannot unpause it.
 
 ---
 
